@@ -1,14 +1,18 @@
 const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+if (tg) {
+  tg.ready();
+  tg.expand();
+  // Безопасная установка цветов (только если поддерживается)
+  if (tg.setHeaderColor) tg.setHeaderColor('#09090b');
+  if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
+}
 
-// --- БЕЗОПАСНЫЙ ПРОФИЛЬ ---
+// --- ПРОФИЛЬ ---
 try {
   const user = tg.initDataUnsafe?.user;
   if (user) {
     document.getElementById('user-name').textContent = user.username ? `@${user.username}` : (user.first_name || 'Пользователь');
     document.getElementById('user-id').textContent = `ID: ${user.id}`;
-    
     const photoDiv = document.getElementById('user-photo');
     if (user.photo_url) {
       photoDiv.innerHTML = `<img src="${user.photo_url}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
@@ -16,7 +20,6 @@ try {
       photoDiv.textContent = (user.first_name || 'U')[0].toUpperCase();
     }
   } else {
-    // Если Телеграм не дал данные (например, открыто с ПК)
     document.getElementById('user-name').textContent = '@playerok_user';
     document.getElementById('user-id').textContent = 'ID: 123456789';
     document.getElementById('user-photo').textContent = 'P';
@@ -30,28 +33,27 @@ const balances = { kzt: 0, rub: 0, uah: 0, usd: 0, stars: 0, ton: 0 };
 const symbols = { kzt: '₸', rub: '₽', uah: '₴', usd: '$', stars: '★', ton: '♦' };
 let current = 'kzt';
 
-function updateBalanceUI() {
+window.updateBalanceUI = function() {
   const amountEl = document.getElementById('balance-amount');
   const symbolEl = document.getElementById('balance-symbol');
   if (amountEl && symbolEl) {
     amountEl.textContent = new Intl.NumberFormat('ru-RU').format(balances[current]);
     symbolEl.textContent = symbols[current];
   }
-}
+};
 
 document.querySelectorAll('.chip').forEach(chip => {
   chip.addEventListener('click', () => {
     document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
     current = chip.dataset.curr;
-    updateBalanceUI();
-    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    window.updateBalanceUI();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   });
 });
-updateBalanceUI();
+window.updateBalanceUI();
 
-// --- НАВИГАЦИЯ (ГЛАВНАЯ, СДЕЛКИ, ПРОФИЛЬ) ---
-// Выносим функции в window, чтобы они были видны из HTML
+// --- НАВИГАЦИЯ ---
 window.switchScreen = function(screenName) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(`screen-${screenName}`);
@@ -95,19 +97,24 @@ window.nextDealStep = function(step, value) {
 document.getElementById('submit-deal').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
   const price = document.getElementById('asset-price').value.trim();
-  if (!link || !price) return tg.showAlert('Заполните поля');
-  tg.showAlert('Оплата с баланса в разработке');
+  if (!link || !price) return alert('Заполните поля');
+  alert('Оплата с баланса в разработке');
 };
 
 document.getElementById('send-nft-btn').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
   const price = document.getElementById('asset-price').value.trim();
   const currency = document.getElementById('asset-currency').value;
-  if (!link || !price) return tg.showAlert('Заполните поля');
+  if (!link || !price) return alert('Заполните поля');
 
   dealData.link = link;
   dealData.price = price;
   dealData.currency = currency;
-  tg.sendData(JSON.stringify(dealData));
-  tg.close();
+  
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify(dealData));
+    if (tg.close) tg.close();
+  } else {
+    alert("Отправка доступна только в Telegram");
+  }
 };

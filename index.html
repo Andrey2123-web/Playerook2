@@ -26,14 +26,14 @@
             <span class="status"><span class="dot"></span>Защищённое соединение</span>
           </div>
         </div>
-        <button class="menu-btn">≡</button>
+        <button type="button" class="menu-btn">≡</button>
       </header>
 
       <div class="hero">
         <div class="badge">P2P-ГАРАНТ</div>
         <h1 class="hero-title">Сделки<br><span class="blue-text">без риска</span></h1>
         <p class="hero-desc">Деньги резервируются и уходят продавцу только после вашего подтверждения.</p>
-        <button class="btn-hero" onclick="window.openDealModal()">Создать сделку <span>›</span></button>
+        <button type="button" class="btn-hero" onclick="window.openDealModal()">Создать сделку <span>›</span></button>
       </div>
 
       <div class="balance-card">
@@ -51,29 +51,29 @@
       </div>
 
       <div class="currency-scroll">
-        <button class="chip active" data-curr="kzt">₸ KZT</button>
-        <button class="chip" data-curr="rub">₽ RUB</button>
-        <button class="chip" data-curr="uah">₴ UAH</button>
-        <button class="chip" data-curr="usd">$ USD</button>
-        <button class="chip" data-curr="stars">★ Stars</button>
-        <button class="chip" data-curr="ton">♦ TON</button>
+        <button type="button" class="chip active" data-curr="kzt">₸ KZT</button>
+        <button type="button" class="chip" data-curr="rub">₽ RUB</button>
+        <button type="button" class="chip" data-curr="uah">₴ UAH</button>
+        <button type="button" class="chip" data-curr="usd">$ USD</button>
+        <button type="button" class="chip" data-curr="stars">★ Stars</button>
+        <button type="button" class="chip" data-curr="ton">♦ TON</button>
       </div>
 
       <div class="actions-row">
         <div class="action-wrapper">
-          <button class="action-circle primary-action" onclick="window.openDepositModal()">↓</button>
+          <button type="button" class="action-circle primary-action" onclick="window.openDepositModal()">↓</button>
           <span class="action-label">Пополнить</span>
         </div>
         <div class="action-wrapper">
-          <button class="action-circle" onclick="window.openWithdrawModal()">↗</button>
+          <button type="button" class="action-circle" onclick="window.openWithdrawModal()">↗</button>
           <span class="action-label">Вывести</span>
         </div>
         <div class="action-wrapper">
-          <button class="action-circle" onclick="window.openDealModal()">+</button>
+          <button type="button" class="action-circle" onclick="window.openDealModal()">+</button>
           <span class="action-label">Сделка</span>
         </div>
         <div class="action-wrapper">
-          <button class="action-circle" onclick="window.switchScreen('history')">⏱</button>
+          <button type="button" class="action-circle" onclick="window.switchScreen('history')">⏱</button>
           <span class="action-label">История</span>
         </div>
       </div>
@@ -92,7 +92,7 @@
           <p class="deal-subtitle">Продавец: @username</p>
           <div class="deal-price-row">
             <span class="deal-price">1 500 ₸</span>
-            <button class="btn-small">Открыть чат</button>
+            <button type="button" class="btn-small">Открыть чат</button>
           </div>
         </div>
       </div>
@@ -162,7 +162,7 @@
             <div class="role-icon">💼</div><span>Я Продавец</span>
           </div>
         </div>
-        <button class="btn-secondary" style="margin-top: 20px; width: 100%;" onclick="window.closeModal()">Отмена</button>
+        <button type="button" class="btn-secondary" style="margin-top: 20px; width: 100%;" onclick="window.closeModal()">Отмена</button>
       </div>
 
       <div id="deal-step-2" class="deal-step" style="display: none;">
@@ -178,7 +178,7 @@
             <span class="asset-name">💎 TON NFT</span>
           </div>
         </div>
-        <button class="btn-secondary" style="margin-top: 10px; width: 100%;" onclick="window.nextDealStep(1)">Назад</button>
+        <button type="button" class="btn-secondary" style="margin-top: 10px; width: 100%;" onclick="window.nextDealStep(1)">Назад</button>
       </div>
 
       <div id="deal-step-3" class="deal-step" style="display: none;">
@@ -199,10 +199,10 @@
         </div>
         
         <div class="modal-actions" style="margin-top: 24px;">
-          <button class="btn-secondary" onclick="window.nextDealStep(2)">Назад</button>
-          <button class="btn-primary" id="submit-deal">Оплатить с баланса</button>
+          <button type="button" class="btn-secondary" onclick="window.nextDealStep(2)">Назад</button>
+          <button type="button" class="btn-primary" id="submit-deal">Оплатить с баланса</button>
         </div>
-        <button class="btn-hero" style="margin-top: 10px; background: transparent; color: var(--muted);" id="send-nft-btn">
+        <button type="button" class="btn-hero" style="margin-top: 10px; background: transparent; color: var(--muted);" id="send-nft-btn">
           Передать NFT менеджеру @PlayerookManager
         </button>
       </div>
@@ -216,10 +216,10 @@
       <h2 class="modal-title">Пополнение</h2>
       <div class="wallet-box">
         <span>UQBF...9f2a</span>
-        <button class="copy-btn" onclick="navigator.clipboard.writeText('UQBF...9f2a')">Копировать</button>
+        <button type="button" class="copy-btn" onclick="navigator.clipboard.writeText('UQBF...9f2a')">Копировать</button>
       </div>
       <div class="modal-actions">
-        <button class="btn-secondary" onclick="window.closeModal()">Закрыть</button>
+        <button type="button" class="btn-secondary" onclick="window.closeModal()">Закрыть</button>
       </div>
     </div>
   </div>
@@ -231,8 +231,8 @@
       <input type="number" class="modal-input" placeholder="Сумма">
       <input type="text" class="modal-input" placeholder="Кошелёк">
       <div class="modal-actions">
-        <button class="btn-secondary" onclick="window.closeModal()">Отмена</button>
-        <button class="btn-primary" onclick="alert('Заявка создана!')">Вывести</button>
+        <button type="button" class="btn-secondary" onclick="window.closeModal()">Отмена</button>
+        <button type="button" class="btn-primary" onclick="alert('Заявка создана!')">Вывести</button>
       </div>
     </div>
   </div>
