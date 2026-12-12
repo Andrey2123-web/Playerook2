@@ -2,7 +2,6 @@ const tg = window.Telegram.WebApp;
 if (tg) {
   tg.ready();
   tg.expand();
-  // Безопасная установка цветов (только если поддерживается)
   if (tg.setHeaderColor) tg.setHeaderColor('#09090b');
   if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
 }
@@ -94,13 +93,7 @@ window.nextDealStep = function(step, value) {
   document.getElementById(`deal-step-${step}`).style.display = 'block';
 };
 
-document.getElementById('submit-deal').onclick = () => {
-  const link = document.getElementById('asset-link').value.trim();
-  const price = document.getElementById('asset-price').value.trim();
-  if (!link || !price) return alert('Заполните поля');
-  alert('Оплата с баланса в разработке');
-};
-
+// Кнопка «Передать»
 document.getElementById('send-nft-btn').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
   const price = document.getElementById('asset-price').value.trim();

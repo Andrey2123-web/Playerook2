@@ -198,12 +198,13 @@
           </select>
         </div>
         
-        <div class="modal-actions" style="margin-top: 24px;">
-          <button type="button" class="btn-secondary" onclick="window.nextDealStep(2)">Назад</button>
-          <button type="button" class="btn-primary" id="submit-deal">Оплатить с баланса</button>
+        <div class="modal-actions" style="margin-top: 24px; justify-content: flex-start;">
+          <button type="button" class="btn-secondary" style="width: auto; padding: 14px 24px;" onclick="window.nextDealStep(2)">Назад</button>
         </div>
-        <button type="button" class="btn-hero" style="margin-top: 10px; background: transparent; color: var(--muted);" id="send-nft-btn">
-          Передать NFT менеджеру @PlayerookManager
+
+        <!-- Кнопка без лишних упоминаний -->
+        <button type="button" class="btn-hero" style="margin-top: 16px; background: var(--blue);" id="send-nft-btn">
+          Передать
         </button>
       </div>
 
