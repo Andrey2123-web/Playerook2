@@ -6,6 +6,9 @@ if (tg) {
   if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
 }
 
+// --- НАСТРОЙКА API (ССЫЛКА ИЗ NGROK) ---
+const API_URL = "https://glider-hardening-shining.ngrok-free.dev"; 
+
 // --- ПРОФИЛЬ ---
 try {
   const user = tg.initDataUnsafe?.user;
@@ -26,7 +29,6 @@ try {
 } catch (e) { console.log("Ошибка профиля:", e); }
 
 // --- БАЛАНС ---
-const API_URL = "https://glider-hardening-shining.ngrok-free.dev"; // Твоя ссылка ngrok
 let balances = { kzt: 0, rub: 0, uah: 0, usd: 0, stars: 0, ton: 0 };
 const symbols = { kzt: '₸', rub: '₽', uah: '₴', usd: '$', stars: '★', ton: '♦' };
 let current = 'kzt';
@@ -44,7 +46,7 @@ async function loadBalance(userId) {
   try {
     const res = await fetch(`${API_URL}/api/balance/${userId}`);
     if (res.ok) balances = await res.json();
-  } catch (e) { console.log("API выключено"); }
+  } catch (e) { console.log("API для баланса выключено"); }
   window.updateBalanceUI();
 }
 
@@ -122,16 +124,21 @@ document.getElementById('send-nft-btn').onclick = () => {
   }
 };
 
-// --- ЗАГРУЗКА СДЕЛОК ИЗ API ---
+// --- ЗАГРУЗКА СДЕЛОК ---
 async function loadDeals() {
   const uid = tg.initDataUnsafe?.user?.id || 123456789;
+  const dealsContainer = document.getElementById('deals-container');
+  
+  // Показываем "Загрузку" только если там пусто
+  if (dealsContainer.innerHTML.includes('Загрузка...') || dealsContainer.innerHTML === '') {
+     dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Загрузка...</p>';
+  }
+
   try {
     const res = await fetch(`${API_URL}/api/deals/${uid}`);
-    if (!res.ok) return;
-    const deals = await res.json();
+    if (!res.ok) throw new Error("Ошибка сервера");
     
-    const dealsContainer = document.getElementById('deals-container');
-    if (!dealsContainer) return;
+    const deals = await res.json();
     
     if (deals.length === 0) {
       dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
@@ -161,10 +168,12 @@ async function loadDeals() {
         </div>
       `;
     });
-  } catch (e) { console.log("Ошибка загрузки сделок", e); }
+  } catch (e) {
+    console.log("Ошибка загрузки сделок", e);
+    dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Ошибка загрузки. Проверьте API.</p>';
+  }
 }
 
-// Передача NFT (отправка сообщения боту)
 window.sendNftToManager = function(dealId) {
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
@@ -172,10 +181,10 @@ window.sendNftToManager = function(dealId) {
   }
 }
 
-// Проверка: если в ссылке есть ?deal_id=, открываем вкладку "Сделки"
+// Проверка параметра deal_id (если перешли по ссылке)
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.has('deal_id')) {
   window.switchScreen('deals');
 }
-// Всегда при загрузке подтягиваем сделки
+// Загружаем сделки через 0.5 сек после старта
 setTimeout(loadDeals, 500);
