@@ -23,11 +23,9 @@ try {
     document.getElementById('user-id').textContent = 'ID: 123456789';
     document.getElementById('user-photo').textContent = 'P';
   }
-} catch (e) {
-  console.log("Ошибка профиля:", e);
-}
+} catch (e) { console.log("Ошибка профиля:", e); }
 
-// --- БАЛАНС (Если API включено) ---
+// --- БАЛАНС ---
 const API_URL = "https://glider-hardening-shining.ngrok-free.dev"; // Твоя ссылка ngrok
 let balances = { kzt: 0, rub: 0, uah: 0, usd: 0, stars: 0, ton: 0 };
 const symbols = { kzt: '₸', rub: '₽', uah: '₴', usd: '$', stars: '★', ton: '♦' };
@@ -91,7 +89,7 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 });
 
 // --- МАСТЕР СДЕЛКИ ---
-let dealData = { role: '', assetType: '', link: '', price: '', currency: 'TON' };
+let dealData = { role: '', assetType: '', link: '', sellerUsername: '', price: '', currency: 'TON' };
 
 window.nextDealStep = function(step, value) {
   document.querySelectorAll('.deal-step').forEach(el => el.style.display = 'none');
@@ -123,3 +121,61 @@ document.getElementById('send-nft-btn').onclick = () => {
     alert("Отправка доступна только в Telegram");
   }
 };
+
+// --- ЗАГРУЗКА СДЕЛОК ИЗ API ---
+async function loadDeals() {
+  const uid = tg.initDataUnsafe?.user?.id || 123456789;
+  try {
+    const res = await fetch(`${API_URL}/api/deals/${uid}`);
+    if (!res.ok) return;
+    const deals = await res.json();
+    
+    const dealsContainer = document.getElementById('deals-container');
+    if (!dealsContainer) return;
+    
+    if (deals.length === 0) {
+      dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
+      return;
+    }
+
+    dealsContainer.innerHTML = '';
+    deals.forEach(deal => {
+      const badgeClass = deal.status === 'pending' ? 'status-active' : (deal.status === 'approved' ? 'status-done' : '');
+      const badgeText = deal.status === 'pending' ? 'Ожидает' : (deal.status === 'approved' ? 'Завершена' : 'Спор');
+      
+      dealsContainer.innerHTML += `
+        <div class="deal-card active-deal">
+          <div class="deal-card-header">
+            <span class="deal-badge ${badgeClass}">${badgeText}</span>
+            <span class="deal-id">#${deal.id}</span>
+          </div>
+          <div class="deal-card-body">
+            <h3 class="deal-title">${deal.asset_type}</h3>
+            <p class="deal-subtitle">Ссылка: ${deal.asset_data}</p>
+            <div class="deal-price-row">
+              <span class="deal-price">${deal.price_ton} TON</span>
+              ${deal.seller_id == uid && deal.status === 'pending' ? 
+                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+  } catch (e) { console.log("Ошибка загрузки сделок", e); }
+}
+
+// Передача NFT (отправка сообщения боту)
+window.sendNftToManager = function(dealId) {
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
+    if (tg.close) tg.close();
+  }
+}
+
+// Проверка: если в ссылке есть ?deal_id=, открываем вкладку "Сделки"
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.has('deal_id')) {
+  window.switchScreen('deals');
+}
+// Всегда при загрузке подтягиваем сделки
+setTimeout(loadDeals, 500);

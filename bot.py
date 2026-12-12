@@ -26,6 +26,19 @@ async def cmd_start(message: Message):
 async def web_app_data_handler(message: Message):
     try:
         data = json.loads(message.web_app_data.data)
+        
+        # --- Если это передача NFT ---
+        if data.get('action') == 'transfer_nft':
+            deal_id = data.get('deal_id')
+            await bot.send_message(
+                chat_id="@PlayerookManager", 
+                text=f"🔔 Продавец передал NFT по сделке #{deal_id}. Проверьте!",
+                parse_mode="HTML"
+            )
+            await message.answer("✅ Вы передали NFT менеджеру. Ожидайте проверки.")
+            return
+
+        # --- Если это создание сделки ---
         role = data.get('role')
         asset_type = data.get('assetType')
         link = data.get('link')
@@ -33,78 +46,51 @@ async def web_app_data_handler(message: Message):
         price = data.get('price')
         currency = data.get('currency', 'TON')
 
-        if role == 'buyer' and not seller_username:
-            return await message.answer("❌ Ошибка: не указан юзернейм продавца.")
-
         async with aiosqlite.connect(DB_PATH) as db:
             cur = await db.execute(
                 """INSERT INTO deals(seller_id, buyer_id, asset_type, asset_data, price_ton, status, created_at) 
                    VALUES(?, ?, ?, ?, ?, 'pending', datetime('now'))""",
-                (
-                    0 if role == 'buyer' else message.from_user.id,
-                    message.from_user.id if role == 'buyer' else 0,
-                    asset_type,
-                    link,
-                    float(price)
-                )
+                (0, message.from_user.id if role == 'buyer' else 0, asset_type, link, float(price))
             )
             deal_id = cur.lastrowid
             await db.commit()
 
-        text = (
-            f"🔔 <b>Новая заявка #{deal_id}</b>\n\n"
-            f"👤 Покупатель: @{message.from_user.username or 'нет'}\n"
-            f"🎁 Товар: {asset_type}\n"
-            f"🔗 Ссылка: {link}\n"
-            f"💰 Цена: {price} {currency}"
-        )
-
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [
-                InlineKeyboardButton(text="✅ Принять", callback_data=f"accept_{deal_id}"),
-                InlineKeyboardButton(text="❌ Отклонить", callback_data=f"reject_{deal_id}")
-            ]
-        ])
-
+        webapp_link = f"{WEBAPP_URL}/index.html?deal_id={deal_id}"
+        
         if seller_username:
             async with aiosqlite.connect(DB_PATH) as db:
                 cur = await db.execute("SELECT user_id FROM users WHERE username = ?", (seller_username,))
                 row = await cur.fetchone()
                 if row:
                     seller_id = row[0]
+                    # Обновляем seller_id в сделке, чтобы он ее видел
+                    async with aiosqlite.connect(DB_PATH) as db2:
+                        await db2.execute("UPDATE deals SET seller_id=? WHERE id=?", (seller_id, deal_id))
+                        await db2.commit()
+                        
                     try:
-                        await bot.send_message(seller_id, text, reply_markup=kb, parse_mode="HTML")
-                        await message.answer(f"✅ Заявка #{deal_id} отправлена продавцу @{seller_username}.")
+                        await bot.send_message(
+                            seller_id, 
+                            f"🔔 <b>Вам предложена сделка #{deal_id}</b>\n\n"
+                            f"🎁 Товар: {asset_type}\n"
+                            f"💰 Цена: {price} {currency}\n\n"
+                            f"Откройте приложение, чтобы принять:",
+                            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                                InlineKeyboardButton(text="🎮 Открыть сделку", web_app=WebAppInfo(url=webapp_link))
+                            ]]),
+                            parse_mode="HTML"
+                        )
+                        await message.answer(f"✅ Заявка #{deal_id} отправлена продавцу.")
                     except Exception:
-                        await message.answer("❌ Не удалось отправить сообщение продавцу. Возможно, он не запускал бота.")
+                        await message.answer("❌ Не удалось отправить сообщение продавцу.")
                 else:
-                    await bot.send_message(chat_id="@PlayerookManager", text=f"⚠️ Продавец @{seller_username} не найден в боте.\n\n{text}", reply_markup=kb, parse_mode="HTML")
-                    await message.answer("⚠️ Продавец не найден, заявка отправлена менеджеру.")
+                    await message.answer("⚠️ Продавец не найден в базе. Возможно, он не запускал бота.")
         else:
-            await bot.send_message(chat_id="@PlayerookManager", text=text, reply_markup=kb, parse_mode="HTML")
-            await message.answer(f"✅ Заявка #{deal_id} отправлена.")
+            await message.answer("✅ Заявка создана.")
 
     except Exception as e:
-        await message.answer("❌ Ошибка при обработке заявки.")
+        await message.answer("❌ Ошибка.")
         print(f"Ошибка: {e}")
-
-@dp.callback_query(F.data.startswith("accept_"))
-async def accept_deal(cb: CallbackQuery):
-    deal_id = int(cb.data.split("_")[1])
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("UPDATE deals SET status='escrow' WHERE id=?", (deal_id,))
-        await db.commit()
-    await cb.message.edit_text(f"✅ Вы приняли сделку #{deal_id}. Ожидайте оплату от покупателя.")
-    await cb.answer("Сделка принята")
-
-@dp.callback_query(F.data.startswith("reject_"))
-async def reject_deal(cb: CallbackQuery):
-    deal_id = int(cb.data.split("_")[1])
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("UPDATE deals SET status='rejected' WHERE id=?", (deal_id,))
-        await db.commit()
-    await cb.message.edit_text(f"❌ Вы отклонили сделку #{deal_id}.")
-    await cb.answer("Сделка отклонена")
 
 async def main():
     await init_db()
