@@ -185,8 +185,11 @@
         <h2 class="modal-title">Детали</h2>
         <p class="modal-subtitle" id="summary-text" style="color: var(--blue-light); font-weight: 600;"></p>
         
-        <label class="modal-label" id="link-label">Ссылка / Юзернейм</label>
-        <input type="text" id="asset-link" class="modal-input" placeholder="Введите @username или ссылку">
+        <label class="modal-label" id="link-label">Ссылка на NFT / Подарок</label>
+        <input type="text" id="asset-link" class="modal-input" placeholder="https://t.me/nft/...">
+
+        <label class="modal-label">Юзернейм продавца</label>
+        <input type="text" id="seller-username" class="modal-input" placeholder="@username">
         
         <label class="modal-label">Цена и Валюта</label>
         <div class="price-input-row">
@@ -202,9 +205,8 @@
           <button type="button" class="btn-secondary" style="width: auto; padding: 14px 24px;" onclick="window.nextDealStep(2)">Назад</button>
         </div>
 
-        <!-- Кнопка без лишних упоминаний -->
         <button type="button" class="btn-hero" style="margin-top: 16px; background: var(--blue);" id="send-nft-btn">
-          Передать
+          Отправить заявку
         </button>
       </div>
 

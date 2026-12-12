@@ -6,7 +6,7 @@ if (tg) {
   if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
 }
 
-// --- 1. ПРОФИЛЬ ---
+// --- ПРОФИЛЬ ---
 try {
   const user = tg.initDataUnsafe?.user;
   if (user) {
@@ -27,7 +27,7 @@ try {
   console.log("Ошибка профиля:", e);
 }
 
-// --- 2. БАЛАНС (Связь с API) ---
+// --- БАЛАНС (Если API включено) ---
 const API_URL = "https://glider-hardening-shining.ngrok-free.dev"; // Твоя ссылка ngrok
 let balances = { kzt: 0, rub: 0, uah: 0, usd: 0, stars: 0, ton: 0 };
 const symbols = { kzt: '₸', rub: '₽', uah: '₴', usd: '$', stars: '★', ton: '♦' };
@@ -42,23 +42,17 @@ window.updateBalanceUI = function() {
   }
 };
 
-// Загружаем баланс с сервера (если сервер выключен, покажет 0)
 async function loadBalance(userId) {
   try {
     const res = await fetch(`${API_URL}/api/balance/${userId}`);
-    if (res.ok) {
-      balances = await res.json();
-    }
-  } catch (e) {
-    console.log("API недоступно, показываем 0");
-  }
+    if (res.ok) balances = await res.json();
+  } catch (e) { console.log("API выключено"); }
   window.updateBalanceUI();
 }
 
 const userId = tg.initDataUnsafe?.user?.id || 123456789;
 loadBalance(userId);
 
-// Переключение валют
 document.querySelectorAll('.chip').forEach(chip => {
   chip.addEventListener('click', () => {
     document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -69,7 +63,7 @@ document.querySelectorAll('.chip').forEach(chip => {
   });
 });
 
-// --- 3. НАВИГАЦИЯ (КНОПКИ СНИЗУ) ---
+// --- НАВИГАЦИЯ ---
 window.switchScreen = function(screenName) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(`screen-${screenName}`);
@@ -80,7 +74,7 @@ window.switchScreen = function(screenName) {
   if (activeNav) activeNav.classList.add('active');
 };
 
-// --- 4. МОДАЛКИ ---
+// --- МОДАЛКИ ---
 window.openDealModal = function() {
   document.getElementById('modal-deal').classList.add('active');
   document.querySelectorAll('.deal-step').forEach(el => el.style.display = 'none');
@@ -96,7 +90,7 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   });
 });
 
-// --- 5. МАСТЕР СДЕЛКИ ---
+// --- МАСТЕР СДЕЛКИ ---
 let dealData = { role: '', assetType: '', link: '', price: '', currency: 'TON' };
 
 window.nextDealStep = function(step, value) {
@@ -110,14 +104,15 @@ window.nextDealStep = function(step, value) {
   document.getElementById(`deal-step-${step}`).style.display = 'block';
 };
 
-// Кнопка «Передать»
 document.getElementById('send-nft-btn').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
+  const sellerUsername = document.getElementById('seller-username').value.trim().replace('@', '');
   const price = document.getElementById('asset-price').value.trim();
   const currency = document.getElementById('asset-currency').value;
-  if (!link || !price) return alert('Заполните поля');
+  if (!link || !sellerUsername || !price) return alert('Заполните все поля');
 
   dealData.link = link;
+  dealData.sellerUsername = sellerUsername;
   dealData.price = price;
   dealData.currency = currency;
   
