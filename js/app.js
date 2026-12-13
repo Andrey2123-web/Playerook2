@@ -6,8 +6,13 @@ if (tg) {
   if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
 }
 
-// --- НАСТРОЙКА API (ССЫЛКА ИЗ NGROK) ---
 const API_URL = "https://glider-hardening-shining.ngrok-free.dev"; 
+
+// Заголовки для обхода защиты ngrok
+const headers = {
+  "ngrok-skip-browser-warning": "69420",
+  "Content-Type": "application/json"
+};
 
 // --- ПРОФИЛЬ ---
 try {
@@ -44,7 +49,7 @@ window.updateBalanceUI = function() {
 
 async function loadBalance(userId) {
   try {
-    const res = await fetch(`${API_URL}/api/balance/${userId}`);
+    const res = await fetch(`${API_URL}/api/balance/${userId}`, { headers });
     if (res.ok) balances = await res.json();
   } catch (e) { console.log("API для баланса выключено"); }
   window.updateBalanceUI();
@@ -129,13 +134,8 @@ async function loadDeals() {
   const uid = tg.initDataUnsafe?.user?.id || 123456789;
   const dealsContainer = document.getElementById('deals-container');
   
-  // Показываем "Загрузку" только если там пусто
-  if (dealsContainer.innerHTML.includes('Загрузка...') || dealsContainer.innerHTML === '') {
-     dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Загрузка...</p>';
-  }
-
   try {
-    const res = await fetch(`${API_URL}/api/deals/${uid}`);
+    const res = await fetch(`${API_URL}/api/deals/${uid}`, { headers });
     if (!res.ok) throw new Error("Ошибка сервера");
     
     const deals = await res.json();
@@ -181,10 +181,9 @@ window.sendNftToManager = function(dealId) {
   }
 }
 
-// Проверка параметра deal_id (если перешли по ссылке)
+// Проверка параметра deal_id
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.has('deal_id')) {
   window.switchScreen('deals');
 }
-// Загружаем сделки через 0.5 сек после старта
 setTimeout(loadDeals, 500);
