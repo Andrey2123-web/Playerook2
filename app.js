@@ -162,7 +162,7 @@ async function loadDeals() {
             <div class="deal-price-row">
               <span class="deal-price">${deal.price_ton} TON</span>
               ${deal.seller_id == uid && deal.status === 'pending' ? 
-                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id}, '${deal.asset_data}')">Передать NFT</button>` : ''}
+                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
             </div>
           </div>
         </div>
@@ -175,16 +175,34 @@ async function loadDeals() {
 }
 
 // --- ПЕРЕДАЧА NFT ---
-window.sendNftToManager = function(dealId, link) {
-  // 1. Отправляем данные боту (чтобы он уведомил менеджера)
+window.sendNftToManager = function(dealId) {
+  // 1. Отправляем данные боту
   if (tg && tg.sendData) {
-    tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId, link: link }));
+    tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
   }
-  // 2. Перекидываем продавца в чат с менеджером
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink("https://t.me/PlayerookManager");
+
+  // 2. Открываем чат с менеджером
+  try {
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink("https://t.me/PlayerookManager");
+    } else {
+      window.open("https://t.me/PlayerookManager", "_blank");
+    }
+  } catch (e) { console.log("Не удалось открыть чат:", e); }
+
+  // 3. Красивое предупреждение
+  const warningText = 
+    "🎁 Передача NFT\n\n" +
+    "Открыт чат с менеджером @PlayerookManager.\n\n" +
+    "1. Нажмите на свой NFT-подарок в чате\n" +
+    "2. Передайте его менеджеру\n" +
+    "3. После передачи напишите ему «NFT передан»\n\n" +
+    "Если чат не открылся — найдите @PlayerookManager вручную.";
+
+  if (tg && tg.showAlert) {
+    tg.showAlert(warningText);
   } else {
-    window.open("https://t.me/PlayerookManager", "_blank");
+    alert(warningText);
   }
 }
 
