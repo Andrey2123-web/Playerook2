@@ -6,10 +6,9 @@ if (tg) {
   if (tg.setBackgroundColor) tg.setBackgroundColor('#09090b');
 }
 
-// --- ССЫЛКА НА API (из ngrok) ---
+// Ссылка на API (из ngrok)
 const API_URL = "https://glider-hardening-shining.ngrok-free.dev";
 
-// Заголовки для обхода предупреждения ngrok
 const headers = {
   "ngrok-skip-browser-warning": "69420",
   "Content-Type": "application/json"
@@ -112,7 +111,8 @@ window.nextDealStep = function(step, value) {
 
 document.getElementById('send-nft-btn').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
-  const sellerUsername = document.getElementById('seller-username').value.trim().replace('@', '');
+  // Убираем @ и пробелы
+  const sellerUsername = document.getElementById('seller-username').value.trim().replace(/^@/, '').replace(/\s+/g, '');
   const price = document.getElementById('asset-price').value.trim();
   const currency = document.getElementById('asset-currency').value;
   if (!link || !sellerUsername || !price) return alert('Заполните все поля');
@@ -182,7 +182,6 @@ window.sendNftToManager = function(dealId) {
   }
 }
 
-// Проверка параметра deal_id
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.has('deal_id')) {
   window.switchScreen('deals');
