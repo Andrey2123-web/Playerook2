@@ -111,7 +111,6 @@ window.nextDealStep = function(step, value) {
 
 document.getElementById('send-nft-btn').onclick = () => {
   const link = document.getElementById('asset-link').value.trim();
-  // Убираем @ и пробелы
   const sellerUsername = document.getElementById('seller-username').value.trim().replace(/^@/, '').replace(/\s+/g, '');
   const price = document.getElementById('asset-price').value.trim();
   const currency = document.getElementById('asset-currency').value;
@@ -175,10 +174,19 @@ async function loadDeals() {
   }
 }
 
+// --- ПЕРЕДАЧА NFT (без закрытия приложения, можно нажимать много раз) ---
 window.sendNftToManager = function(dealId) {
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
-    if (tg.close) tg.close();
+    // Показываем уведомление вместо закрытия
+    if (tg.showAlert) {
+      tg.showAlert("✅ NFT передан менеджеру. Ожидайте проверки.");
+    } else {
+      alert("✅ NFT передан менеджеру.");
+    }
+    // НЕ закрываем приложение! tg.close() убран, чтобы кнопку можно было нажать снова
+  } else {
+    alert("Отправка доступна только в Telegram");
   }
 }
 
