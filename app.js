@@ -162,7 +162,7 @@ async function loadDeals() {
             <div class="deal-price-row">
               <span class="deal-price">${deal.price_ton} TON</span>
               ${deal.seller_id == uid && deal.status === 'pending' ? 
-                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
+                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id}, '${deal.asset_data}')">Передать NFT</button>` : ''}
             </div>
           </div>
         </div>
@@ -174,19 +174,17 @@ async function loadDeals() {
   }
 }
 
-// --- ПЕРЕДАЧА NFT (без закрытия приложения, можно нажимать много раз) ---
-window.sendNftToManager = function(dealId) {
+// --- ПЕРЕДАЧА NFT ---
+window.sendNftToManager = function(dealId, link) {
+  // 1. Отправляем данные боту (чтобы он уведомил менеджера)
   if (tg && tg.sendData) {
-    tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
-    // Показываем уведомление вместо закрытия
-    if (tg.showAlert) {
-      tg.showAlert("✅ NFT передан менеджеру. Ожидайте проверки.");
-    } else {
-      alert("✅ NFT передан менеджеру.");
-    }
-    // НЕ закрываем приложение! tg.close() убран, чтобы кнопку можно было нажать снова
+    tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId, link: link }));
+  }
+  // 2. Перекидываем продавца в чат с менеджером
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink("https://t.me/PlayerookManager");
   } else {
-    alert("Отправка доступна только в Telegram");
+    window.open("https://t.me/PlayerookManager", "_blank");
   }
 }
 
