@@ -155,44 +155,12 @@ async function loadDeals() {
   }
 }
 
-// --- ПЕРЕДАЧА NFT (модальное окно вместо редиректа) ---
+// --- ПЕРЕДАЧА NFT (просто отправляем данные боту и закрываем) ---
 window.sendNftToManager = function(dealId) {
-  // Отправляем данные боту (уведомление менеджеру)
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
-  }
-
-  // Показываем модальное окно с инструкцией
-  const modal = document.createElement('div');
-  modal.className = 'modal-overlay active';
-  modal.innerHTML = `
-    <div class="modal-content" style="text-align:center;">
-      <h2 class="modal-title">Передача NFT</h2>
-      <p style="color: var(--muted); margin-bottom: 20px;">
-        Передайте NFT менеджеру в чате Telegram:
-      </p>
-      <div style="background: #000; border-radius: 16px; padding: 16px; margin-bottom: 16px;">
-        <span style="font-size: 18px; font-weight: 700; color: #fff;">@PlayerookManager</span>
-      </div>
-      <p style="color: var(--muted); font-size: 13px; margin-bottom: 20px;">
-        Если вас не перебросило на менеджера — найдите его вручную и передайте NFT. Сделка засчитается, средства придут на баланс.
-      </p>
-      <button type="button" class="btn-hero" style="width: 100%;" onclick="window.openManagerChat()">
-        Открыть чат с менеджером
-      </button>
-      <button type="button" class="btn-secondary" style="width: 100%; margin-top: 10px;" onclick="this.closest('.modal-overlay').remove()">
-        Закрыть
-      </button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-}
-
-window.openManagerChat = function() {
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink("https://t.me/PlayerookManager");
-  } else {
-    window.open("https://t.me/PlayerookManager", "_blank");
+    // Закрываем Mini App, чтобы вернуть пользователя в чат с ботом
+    if (tg.close) tg.close();
   }
 }
 
