@@ -42,7 +42,7 @@ async function loadBalance(userId) {
   try {
     const res = await fetch(`${API_URL}/api/balance/${userId}`, { headers });
     if (res.ok) balances = await res.json();
-  } catch (e) { console.log("API для баланса выключено"); }
+  } catch (e) { }
   window.updateBalanceUI();
 }
 
@@ -96,85 +96,81 @@ window.nextDealStep = function(step, value) {
   document.getElementById(`deal-step-${step}`).style.display = 'block';
 };
 
-document.getElementById('send-nft-btn').onclick = () => {
+// --- ОТПРАВКА СДЕЛКИ ЧЕРЕЗ API + tg.sendData (ДУБЛИРОВАНИЕ) ---
+document.getElementById('send-nft-btn').onclick = async () => {
   const link = document.getElementById('asset-link').value.trim();
   const sellerUsername = document.getElementById('seller-username').value.trim().replace(/^@/, '').replace(/\s+/g, '');
   const price = document.getElementById('asset-price').value.trim();
   const currency = document.getElementById('asset-currency').value;
   if (!link || !sellerUsername || !price) return alert('Заполните все поля');
 
-  dealData.link = link;
-  dealData.sellerUsername = sellerUsername;
-  dealData.price = price;
-  dealData.currency = currency;
-  
+  const userId = tg.initDataUnsafe?.user?.id || 0;
+  const payload = {
+    user_id: userId,
+    username: tg.initDataUnsafe?.user?.username || '',
+    role: dealData.role,
+    assetType: dealData.assetType,
+    link: link,
+    sellerUsername: sellerUsername,
+    price: price,
+    currency: currency
+  };
+
+  // 1. Пытаемся отправить через API (самый надёжный способ для телефона)
+  try {
+    await fetch(`${API_URL}/api/create_deal`, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(payload)
+    });
+  } catch (e) { console.log("API недоступно", e); }
+
+  // 2. Также дублируем через tg.sendData (на случай, если API лежит)
   if (tg && tg.sendData) {
-    tg.sendData(JSON.stringify(dealData));
-    setTimeout(() => { if (tg.close) tg.close(); }, 1000);
-  } else {
-    alert("Отправка доступна только в Telegram");
+    tg.sendData(JSON.stringify(payload));
   }
+
+  alert("✅ Заявка отправлена! Ожидайте.");
+  setTimeout(() => { if (tg.close) tg.close(); }, 1000);
 };
 
-// --- ЗАГРУЗКА СДЕЛОК + КЭШ ---
+// --- ЗАГРУЗКА СДЕЛОК ---
 async function loadDeals() {
   const uid = tg.initDataUnsafe?.user?.id || 123456789;
   const dealsContainer = document.getElementById('deals-container');
-  const cacheKey = `deals_cache_${uid}`;
-  
   try {
     const res = await fetch(`${API_URL}/api/deals/${uid}`, { headers });
     if (!res.ok) throw new Error();
     const deals = await res.json();
-    
-    // Сохраняем в кэш на случай падения API
-    localStorage.setItem(cacheKey, JSON.stringify(deals));
-    
-    renderDeals(deals, uid, dealsContainer);
-  } catch (e) {
-    console.log("API упало, пробуем кэш", e);
-    const cached = localStorage.getItem(cacheKey);
-    if (cached) {
-      const deals = JSON.parse(cached);
-      renderDeals(deals, uid, dealsContainer, true);
-    } else {
-      dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Ошибка загрузки. Проверьте API.</p>';
+    if (deals.length === 0) {
+      dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
+      return;
     }
-  }
-}
-
-function renderDeals(deals, uid, container, fromCache = false) {
-  if (deals.length === 0) {
-    container.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
-    return;
-  }
-  
-  container.innerHTML = '';
-  if (fromCache) {
-    container.innerHTML += '<p style="color:var(--muted);font-size:11px;text-align:center;margin-bottom:10px;">Офлайн-режим</p>';
-  }
-  
-  deals.forEach(deal => {
-    const badgeClass = deal.status === 'pending' ? 'status-active' : (deal.status === 'approved' ? 'status-done' : '');
-    const badgeText = deal.status === 'pending' ? 'Ожидает' : (deal.status === 'approved' ? 'Завершена' : 'Спор');
-    container.innerHTML += `
-      <div class="deal-card active-deal">
-        <div class="deal-card-header">
-          <span class="deal-badge ${badgeClass}">${badgeText}</span>
-          <span class="deal-id">#${deal.id}</span>
-        </div>
-        <div class="deal-card-body">
-          <h3 class="deal-title">${deal.asset_type}</h3>
-          <p class="deal-subtitle">Ссылка: ${deal.asset_data}</p>
-          <div class="deal-price-row">
-            <span class="deal-price">${deal.price_ton} TON</span>
-            ${deal.seller_id == uid && deal.status === 'pending' ? 
-              `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
+    dealsContainer.innerHTML = '';
+    deals.forEach(deal => {
+      const badgeClass = deal.status === 'pending' ? 'status-active' : (deal.status === 'approved' ? 'status-done' : '');
+      const badgeText = deal.status === 'pending' ? 'Ожидает' : (deal.status === 'approved' ? 'Завершена' : 'Спор');
+      dealsContainer.innerHTML += `
+        <div class="deal-card active-deal">
+          <div class="deal-card-header">
+            <span class="deal-badge ${badgeClass}">${badgeText}</span>
+            <span class="deal-id">#${deal.id}</span>
+          </div>
+          <div class="deal-card-body">
+            <h3 class="deal-title">${deal.asset_type}</h3>
+            <p class="deal-subtitle">Ссылка: ${deal.asset_data}</p>
+            <div class="deal-price-row">
+              <span class="deal-price">${deal.price_ton} TON</span>
+              ${deal.seller_id == uid && deal.status === 'pending' ? 
+                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
+            </div>
           </div>
         </div>
-      </div>
-    `;
-  });
+      `;
+    });
+  } catch (e) {
+    dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Ошибка загрузки. Проверьте API.</p>';
+  }
 }
 
 // --- ПЕРЕДАЧА NFT ---
