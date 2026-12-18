@@ -110,7 +110,10 @@ document.getElementById('send-nft-btn').onclick = () => {
   
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify(dealData));
-    if (tg.close) tg.close();
+    // НЕ закрываем сразу — даем время данным уйти
+    setTimeout(() => {
+      if (tg.close) tg.close();
+    }, 1000);
   } else {
     alert("Отправка доступна только в Telegram");
   }
@@ -155,12 +158,14 @@ async function loadDeals() {
   }
 }
 
-// --- ПЕРЕДАЧА NFT (просто отправляем данные боту и закрываем) ---
+// --- ПЕРЕДАЧА NFT ---
 window.sendNftToManager = function(dealId) {
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
-    // Закрываем Mini App, чтобы вернуть пользователя в чат с ботом
-    if (tg.close) tg.close();
+    // Даем время отправить данные перед закрытием
+    setTimeout(() => {
+      if (tg.close) tg.close();
+    }, 1000);
   }
 }
 
