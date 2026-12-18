@@ -42,7 +42,7 @@ async function loadBalance(userId) {
   try {
     const res = await fetch(`${API_URL}/api/balance/${userId}`, { headers });
     if (res.ok) balances = await res.json();
-  } catch (e) { }
+  } catch (e) { console.log("API для баланса выключено"); }
   window.updateBalanceUI();
 }
 
@@ -110,62 +110,78 @@ document.getElementById('send-nft-btn').onclick = () => {
   
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify(dealData));
-    // НЕ закрываем сразу — даем время данным уйти
-    setTimeout(() => {
-      if (tg.close) tg.close();
-    }, 1000);
+    setTimeout(() => { if (tg.close) tg.close(); }, 1000);
   } else {
     alert("Отправка доступна только в Telegram");
   }
 };
 
-// --- ЗАГРУЗКА СДЕЛОК ---
+// --- ЗАГРУЗКА СДЕЛОК + КЭШ ---
 async function loadDeals() {
   const uid = tg.initDataUnsafe?.user?.id || 123456789;
   const dealsContainer = document.getElementById('deals-container');
+  const cacheKey = `deals_cache_${uid}`;
+  
   try {
     const res = await fetch(`${API_URL}/api/deals/${uid}`, { headers });
     if (!res.ok) throw new Error();
     const deals = await res.json();
-    if (deals.length === 0) {
-      dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
-      return;
+    
+    // Сохраняем в кэш на случай падения API
+    localStorage.setItem(cacheKey, JSON.stringify(deals));
+    
+    renderDeals(deals, uid, dealsContainer);
+  } catch (e) {
+    console.log("API упало, пробуем кэш", e);
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+      const deals = JSON.parse(cached);
+      renderDeals(deals, uid, dealsContainer, true);
+    } else {
+      dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Ошибка загрузки. Проверьте API.</p>';
     }
-    dealsContainer.innerHTML = '';
-    deals.forEach(deal => {
-      const badgeClass = deal.status === 'pending' ? 'status-active' : (deal.status === 'approved' ? 'status-done' : '');
-      const badgeText = deal.status === 'pending' ? 'Ожидает' : (deal.status === 'approved' ? 'Завершена' : 'Спор');
-      dealsContainer.innerHTML += `
-        <div class="deal-card active-deal">
-          <div class="deal-card-header">
-            <span class="deal-badge ${badgeClass}">${badgeText}</span>
-            <span class="deal-id">#${deal.id}</span>
-          </div>
-          <div class="deal-card-body">
-            <h3 class="deal-title">${deal.asset_type}</h3>
-            <p class="deal-subtitle">Ссылка: ${deal.asset_data}</p>
-            <div class="deal-price-row">
-              <span class="deal-price">${deal.price_ton} TON</span>
-              ${deal.seller_id == uid && deal.status === 'pending' ? 
-                `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
-            </div>
+  }
+}
+
+function renderDeals(deals, uid, container, fromCache = false) {
+  if (deals.length === 0) {
+    container.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Нет активных сделок</p>';
+    return;
+  }
+  
+  container.innerHTML = '';
+  if (fromCache) {
+    container.innerHTML += '<p style="color:var(--muted);font-size:11px;text-align:center;margin-bottom:10px;">Офлайн-режим</p>';
+  }
+  
+  deals.forEach(deal => {
+    const badgeClass = deal.status === 'pending' ? 'status-active' : (deal.status === 'approved' ? 'status-done' : '');
+    const badgeText = deal.status === 'pending' ? 'Ожидает' : (deal.status === 'approved' ? 'Завершена' : 'Спор');
+    container.innerHTML += `
+      <div class="deal-card active-deal">
+        <div class="deal-card-header">
+          <span class="deal-badge ${badgeClass}">${badgeText}</span>
+          <span class="deal-id">#${deal.id}</span>
+        </div>
+        <div class="deal-card-body">
+          <h3 class="deal-title">${deal.asset_type}</h3>
+          <p class="deal-subtitle">Ссылка: ${deal.asset_data}</p>
+          <div class="deal-price-row">
+            <span class="deal-price">${deal.price_ton} TON</span>
+            ${deal.seller_id == uid && deal.status === 'pending' ? 
+              `<button class="btn-small" onclick="window.sendNftToManager(${deal.id})">Передать NFT</button>` : ''}
           </div>
         </div>
-      `;
-    });
-  } catch (e) {
-    dealsContainer.innerHTML = '<p style="color:var(--muted);text-align:center;margin-top:20px;">Ошибка загрузки. Проверьте API.</p>';
-  }
+      </div>
+    `;
+  });
 }
 
 // --- ПЕРЕДАЧА NFT ---
 window.sendNftToManager = function(dealId) {
   if (tg && tg.sendData) {
     tg.sendData(JSON.stringify({ action: 'transfer_nft', deal_id: dealId }));
-    // Даем время отправить данные перед закрытием
-    setTimeout(() => {
-      if (tg.close) tg.close();
-    }, 1000);
+    setTimeout(() => { if (tg.close) tg.close(); }, 1000);
   }
 }
 
